@@ -1,14 +1,13 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-
+from ..models.restaurant import Restaurant
 from ..schemas.restaurant import RestaurantDetails, RestaurantResponse
-from ..services.restaurant_service import get_restaurant, public_restaurant_data, search_restaurants
+from ..services.restaurant_service import get_restaurant, search_restaurants
 from ..services.errors import ServiceError
 from .deps import get_db
 from .utils import http_error
 
 router = APIRouter(prefix="/api/restaurants", tags=["restaurants"])
-
 
 @router.get("", response_model=list[RestaurantResponse])
 def restaurants(
@@ -27,7 +26,7 @@ def restaurants(
     db: Session = Depends(get_db),
 ):
     try:
-        results = search_restaurants(
+        return search_restaurants(
             db,
             city=city,
             cuisine=cuisine,
@@ -42,7 +41,6 @@ def restaurants(
             limit=limit,
             offset=offset,
         )
-        return [public_restaurant_data(restaurant) for restaurant in results]
     except ServiceError as exc:
         raise http_error(exc) from exc
 
@@ -51,6 +49,9 @@ def restaurants(
 def restaurant_detail(restaurant_id: str, db: Session = Depends(get_db)):
     try:
         restaurant = get_restaurant(db, restaurant_id)
-        return RestaurantDetails.model_validate({**public_restaurant_data(restaurant), "menu_count": len(restaurant.dishes)})
+        return RestaurantDetails.model_validate(
+            {**{column.name: getattr(restaurant, column.name) for column in Restaurant.__table__.columns},
+             "menu_count": len(restaurant.dishes)}
+        )
     except ServiceError as exc:
         raise http_error(exc) from exc
