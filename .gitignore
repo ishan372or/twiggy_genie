@@ -1,2 +1,3 @@
 venv\
 twiggy_genie.db
+__pycache__/

@@ -1,0 +1,6 @@
+langchain-mcp-adapters>=0.3.2,<0.4
+langgraph>=0.6,<1
+langchain-openai>=0.3,<1
+fastapi>=0.115,<1
+pydantic>=2.7,<3
+pytest>=8,<9
