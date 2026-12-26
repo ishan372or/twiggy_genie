@@ -8,7 +8,7 @@ import os
 import secrets
 import time
 
-from ..config import PROJECT_ROOT  # noqa: F401 - loads the root .env before secrets are read
+from ..config import get_settings
 from .errors import UnauthorizedError
 
 
@@ -35,8 +35,12 @@ def verify_password(password: str, encoded: str) -> bool:
 
 
 def _secret() -> bytes:
-    configured = os.getenv("TWIGGY_TOKEN_SECRET") or os.getenv("SECRET_KEY")
-    return (configured or "twiggy-genie-development-secret").encode()
+    settings = get_settings()
+    if not settings.jwt_secret_key:
+        if settings.environment == "production":
+            raise RuntimeError("JWT_SECRET_KEY must be configured in production")
+        return b"twiggy-genie-development-secret"
+    return settings.jwt_secret_key.encode()
 
 
 def _b64(value: bytes) -> str:
@@ -47,8 +51,10 @@ def _unb64(value: str) -> bytes:
     return base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
 
 
-def create_access_token(user_id: str, expires_seconds: int = 86_400) -> str:
-    header = _b64(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
+def create_access_token(user_id: str, expires_seconds: int | None = None) -> str:
+    settings = get_settings()
+    expires_seconds = settings.jwt_expiry_seconds if expires_seconds is None else expires_seconds
+    header = _b64(json.dumps({"alg": settings.jwt_algorithm, "typ": "JWT"}, separators=(",", ":")).encode())
     payload = _b64(
         json.dumps({"sub": user_id, "exp": int(time.time()) + expires_seconds}, separators=(",", ":")).encode()
     )
@@ -60,6 +66,10 @@ def create_access_token(user_id: str, expires_seconds: int = 86_400) -> str:
 def decode_access_token(token: str) -> str:
     try:
         header, payload, signature = token.split(".")
+        settings = get_settings()
+        header_claims = json.loads(_unb64(header))
+        if header_claims.get("alg") != settings.jwt_algorithm:
+            raise UnauthorizedError("Invalid authentication token")
         expected = _b64(hmac.new(_secret(), f"{header}.{payload}".encode(), hashlib.sha256).digest())
         if not hmac.compare_digest(signature, expected):
             raise UnauthorizedError("Invalid authentication token")

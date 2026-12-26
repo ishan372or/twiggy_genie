@@ -1,7 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field
-
 from .auth import Diet
-
 
 class UserCreate(BaseModel):
     email: str = Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -12,7 +10,6 @@ class UserCreate(BaseModel):
     address: str | None = Field(default=None, max_length=500)
     city: str = Field(min_length=1, max_length=100)
 
-
 class UserUpdate(BaseModel):
     diet: Diet | None = None
     allergens: list[str] | None = Field(default=None, max_length=50)
@@ -20,10 +17,8 @@ class UserUpdate(BaseModel):
     address: str | None = Field(default=None, max_length=500)
     city: str | None = Field(default=None, min_length=1, max_length=100)
 
-
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-
     id: str
     email: str = Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     diet: Diet
@@ -31,7 +26,6 @@ class UserResponse(BaseModel):
     default_budget: int | None
     address: str | None
     city: str
-
 
 class UserProfile(UserResponse):
     pass

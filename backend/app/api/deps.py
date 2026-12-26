@@ -1,13 +1,12 @@
 from __future__ import annotations
-
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 try:
-    from backend.app.database import get_db as _configured_get_db  
+    from backend.app.database import get_db as _configured_get_db
 except (ImportError, ModuleNotFoundError):
-    _configured_get_db = None
+    from ..database import get_db as _configured_get_db
 
 from ..models.user import User
 from ..services.auth_service import decode_access_token

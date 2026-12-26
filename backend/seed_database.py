@@ -91,10 +91,16 @@ def _records(root: Path, stem: str) -> list[dict[str, Any]]:
 
 def _download_dataset(url: str) -> Path:
     temporary = tempfile.NamedTemporaryFile(prefix="twiggy-dataset-", suffix=".zip", delete=False)
-    temporary.close()
     path = Path(temporary.name)
-    logger.info("Downloading dataset from %s", url)
-    urllib.request.urlretrieve(url, path)
+    try:
+        logger.info("Downloading dataset from %s", url)
+        with urllib.request.urlopen(url, timeout=60) as response, temporary:
+            while chunk := response.read(65536):
+                temporary.write(chunk)
+    except Exception:
+        temporary.close()
+        path.unlink(missing_ok=True)
+        raise
     return path
 
 
@@ -228,9 +234,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Seed Twiggy Genie restaurants and dishes")
     parser.add_argument("--dataset", type=Path, help="Path to twiggy_genie_v1.zip or extracted dataset directory")
     parser.add_argument("--url", default=DATASET_URL, help="Dataset URL used when --dataset is omitted")
+    parser.add_argument(
+        "--initialize-schema",
+        action="store_true",
+        help="Use development-only SQLAlchemy schema creation before seeding; prefer Alembic in production",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    init_db()
+    if args.initialize_schema:
+        init_db()
     downloaded: Path | None = None
     try:
         dataset = args.dataset

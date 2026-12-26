@@ -1,4 +1,5 @@
 from __future__ import annotations
+import logging
 import sys
 from pathlib import Path
 
@@ -19,19 +20,32 @@ except ImportError:
     from app.tools.orders import register_order_tools
     from app.tools.restaurants import register_restaurant_tools
 
-mcp = FastMCP("Twiggy Genie MCP")
+logger = logging.getLogger("twiggy.mcp")
+mcp=FastMCP("Twiggy Genie MCP")
 register_restaurant_tools(mcp)
 register_cart_tools(mcp)
 register_order_tools(mcp)
 
+
 def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
     settings = get_settings()
+    logger.info(
+        "Starting Twiggy Genie MCP server on %s:%s/mcp (backend=%s)",
+        settings.mcp_host,
+        settings.mcp_port,
+        settings.backend_url,
+    )
     mcp.run(
         transport="streamable-http",
         host=settings.mcp_host,
         port=settings.mcp_port,
         path="/mcp",
     )
+
 
 if __name__ == "__main__":
     main()

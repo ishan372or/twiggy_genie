@@ -1,7 +1,13 @@
 import type { AuthResponse } from '../types'
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
-export const AGENT_API_URL = import.meta.env.VITE_AGENT_API_URL || 'http://localhost:8002'
+const normalizeUrl = (value: string | undefined, devFallback: string): string => {
+  const trimmed = (value || '').trim().replace(/\/+$/, '')
+  if (trimmed) return trimmed
+  return import.meta.env.DEV ? devFallback : ''
+}
+
+export const API_BASE_URL = normalizeUrl(import.meta.env.VITE_API_BASE_URL, 'http://localhost:8000')
+export const AGENT_API_URL = normalizeUrl(import.meta.env.VITE_AGENT_API_URL, 'http://localhost:8002')
 
 export class ApiError extends Error {
   status: number
@@ -12,6 +18,9 @@ export class ApiError extends Error {
 function token() { return sessionStorage.getItem('twiggy_token') }
 
 async function request<T>(base: string, path: string, options: RequestInit = {}): Promise<T> {
+  if (!base) {
+    throw new ApiError(0, 'Service URL is not configured. Check VITE_API_BASE_URL and VITE_AGENT_API_URL.')
+  }
   const headers = new Headers(options.headers)
   headers.set('Content-Type', 'application/json')
   const currentToken = token()

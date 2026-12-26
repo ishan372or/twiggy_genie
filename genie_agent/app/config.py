@@ -1,15 +1,6 @@
 from __future__ import annotations
-
 import os
 from dataclasses import dataclass
-from pathlib import Path
-
-from dotenv import load_dotenv
-
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(PROJECT_ROOT / ".env", override=False)
-
 
 @dataclass(frozen=True)
 class Settings:
@@ -23,10 +14,11 @@ class Settings:
     gemini_max_output_tokens: int = 1024
     gemini_max_history_messages: int = 12
     gemini_max_tool_result_chars: int = 12000
-    backend_url: str = "http://localhost:8000"
+    backend_url: str = "http://commerce-api:8000"
     backend_timeout_seconds: float = 15.0
     agent_max_tool_rounds: int = 6
-    cors_origins: tuple[str, ...] = ("http://localhost:5173", "http://127.0.0.1:5173")
+    port: int = 8002
+    cors_origins: tuple[str, ...] = ()
 
 
 def get_settings() -> Settings:
@@ -41,10 +33,15 @@ def get_settings() -> Settings:
         gemini_max_output_tokens=int(os.getenv("GEMINI_MAX_OUTPUT_TOKENS", "1024")),
         gemini_max_history_messages=int(os.getenv("GEMINI_MAX_HISTORY_MESSAGES", "12")),
         gemini_max_tool_result_chars=int(os.getenv("GEMINI_MAX_TOOL_RESULT_CHARS", "12000")),
-        backend_url=os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/"),
+        backend_url=os.getenv("COMMERCE_API_URL", os.getenv("BACKEND_URL", "http://commerce-api:8000")).rstrip("/"),
         backend_timeout_seconds=float(os.getenv("BACKEND_TIMEOUT_SECONDS", "15")),
         agent_max_tool_rounds=int(os.getenv("AGENT_MAX_TOOL_ROUNDS", "6")),
-        cors_origins=tuple(origin.strip() for origin in os.getenv(
-            "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-        ).split(",") if origin.strip()),
+        port=int(os.getenv("PORT", "8002")),
+        cors_origins=tuple(
+            origin.strip().rstrip("/")
+            for origin in os.getenv(
+                "CORS_ALLOWED_ORIGINS", os.getenv("CORS_ORIGINS", "")
+            ).split(",")
+            if origin.strip() and origin.strip() != "*"
+        ),
     )

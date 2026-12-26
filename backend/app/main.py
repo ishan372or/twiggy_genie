@@ -6,7 +6,9 @@ import threading
 from contextlib import asynccontextmanager, suppress
 from typing import AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .api.auth import router as auth_router
 from .api.carts import router as cart_router
@@ -19,13 +21,15 @@ from .api.users import router as user_router
 from .database import engine, init_db
 from .config import get_settings
 
-from fastapi.middleware.cors import CORSMiddleware
-
 try:
     from ..order_simulator import run_forever
 except ImportError:  
     from order_simulator import run_forever
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
 logger = logging.getLogger("twiggy.api")
 settings = get_settings()
 
@@ -41,10 +45,13 @@ async def _run_simulator(stop_event: threading.Event) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info("Starting Twiggy Genie API")
-    await asyncio.to_thread(init_db)
-    logger.info("Database schema is ready")
+    if settings.auto_init_db:
+        await asyncio.to_thread(init_db)
+        logger.info("Development database schema is ready")
+    else:
+        logger.info("Automatic schema creation is disabled; run Alembic before starting this service")
     stop_event = threading.Event()
-    simulator_task = asyncio.create_task(_run_simulator(stop_event))
+    simulator_task = asyncio.create_task(_run_simulator(stop_event)) if settings.order_simulator_enabled else None
     app.state.simulator_stop_event = stop_event
     app.state.simulator_task = simulator_task
     try:
@@ -53,7 +60,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info("Shutting down Twiggy Genie API")
         stop_event.set()
         try:
-            await asyncio.wait_for(asyncio.shield(simulator_task), timeout=10)
+            if simulator_task is not None:
+                await asyncio.wait_for(asyncio.shield(simulator_task), timeout=10)
         except asyncio.TimeoutError:
             logger.warning("Order simulator did not stop within the shutdown timeout")
             simulator_task.cancel()
@@ -76,10 +84,16 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_origins),
-    allow_credentials=True,
+    allow_credentials=bool(settings.cors_origins),
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Unhandled API error: %s", type(exc).__name__)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 app.include_router(auth_router)
 app.include_router(user_router)
@@ -97,3 +111,16 @@ async def root() -> dict[str, str]:
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "healthy", "service": "twiggy-genie-api"}
+
+
+@app.get("/ready")
+async def ready() -> dict[str, str]:
+    from sqlalchemy import text
+
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception as exc:
+        logger.warning("Readiness check failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Database is unavailable") from exc
+    return {"status": "ready", "service": "twiggy-genie-api"}

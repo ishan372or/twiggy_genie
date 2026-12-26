@@ -1,6 +1,29 @@
+# Python
 venv/
-twiggy_genie.db
+.venv/
 __pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment & secrets
 .env
 .env.*
 !.env.example
+!**/.env.example
+
+# Local databases
+twiggy_genie.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+node_modules/
+dist/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

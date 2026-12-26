@@ -1,11 +1,8 @@
 from __future__ import annotations
-
 from typing import Any
-
 
 class MCPAuthenticationError(ValueError):
     """Raised when an MCP request has no usable Bearer credential."""
-
 
 def extract_bearer_token(ctx: Any) -> str:
     request_context = getattr(ctx, "request_context", None)

@@ -6,7 +6,6 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env", override=False)
 
@@ -20,9 +19,11 @@ class Settings:
 
 
 def get_settings() -> Settings:
+    backend_url = os.getenv("COMMERCE_API_URL") or os.getenv("BACKEND_URL") or "http://localhost:8000"
+    port = os.getenv("PORT") or os.getenv("MCP_PORT") or "8001"
     return Settings(
-        backend_url=os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/"),
+        backend_url=backend_url.rstrip("/"),
         backend_timeout_seconds=float(os.getenv("BACKEND_TIMEOUT_SECONDS", "15")),
         mcp_host=os.getenv("MCP_HOST", "0.0.0.0"),
-        mcp_port=int(os.getenv("MCP_PORT", "8001")),
+        mcp_port=int(port),
     )

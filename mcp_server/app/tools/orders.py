@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import Any
+from urllib.parse import quote
 from fastmcp import Context, FastMCP
 from ..backend_client import get_backend_client
 
@@ -41,9 +42,10 @@ def register_order_tools(mcp: FastMCP) -> None:
         """Get the authenticated user's order status."""
         if not order_id.strip():
             raise ValueError("order_id is required")
+        encoded_id = quote(order_id.strip(), safe="")
         client = await get_backend_client(ctx)
         try:
-            response = await client.get(f"/api/orders/{order_id}")
+            response = await client.get(f"/api/orders/{encoded_id}")
             return response.json()
         finally:
             await client.aclose()
@@ -53,9 +55,10 @@ def register_order_tools(mcp: FastMCP) -> None:
         """Cancel an eligible order belonging to the authenticated user."""
         if not order_id.strip():
             raise ValueError("order_id is required")
+        encoded_id = quote(order_id.strip(), safe="")
         client = await get_backend_client(ctx)
         try:
-            response = await client.post(f"/api/orders/{order_id}/cancel")
+            response = await client.post(f"/api/orders/{encoded_id}/cancel")
             return response.json()
         finally:
             await client.aclose()

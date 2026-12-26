@@ -1,27 +1,22 @@
 from __future__ import annotations
-
 import os
 from dataclasses import dataclass
-from pathlib import Path
-
-from dotenv import load_dotenv
-
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(PROJECT_ROOT / ".env", override=False)
-
 
 @dataclass(frozen=True)
 class Settings:
     database_url: str
     database_echo: bool = False
+    database_pool_size: int = 5
+    database_max_overflow: int = 10
+    database_pool_timeout_seconds: float = 30.0
+    database_pool_recycle_seconds: int = 1800
+    database_connect_timeout_seconds: float = 10.0
+    database_ssl_mode: str | None = None
+    auto_init_db: bool = True
+    eval_endpoints_enabled: bool = True
+    order_simulator_enabled: bool = True
     simulator_poll_seconds: float = 5.0
     simulator_transition_seconds: float = 30.0
-    order_accepted_after_seconds: float = 15.0
-    order_preparing_seconds: float = 60.0
-    order_out_for_delivery_seconds: float = 120.0
-    cors_origins: tuple[str, ...] = ("http://localhost:5173", "http://127.0.0.1:5173")
-
 
 def _as_bool(value: str | None, default: bool = False) -> bool:
     if value is None:
@@ -29,7 +24,19 @@ def _as_bool(value: str | None, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
-def _database_url(value: str) -> str:
+def _database_url(value: str, environment: str = "development") -> str:
+    if value.startswith("postgres://"):
+        value = "postgresql+psycopg://" + value[len("postgres://"):]
+    elif value.startswith("postgresql://"):
+        value = "postgresql+psycopg://" + value[len("postgresql://"):]
+    if value.startswith("postgresql+psycopg://"):
+        ssl_mode = os.getenv("DB_SSL_MODE") or ("require" if environment == "production" else None)
+        if ssl_mode and "sslmode=" not in value:
+            parts = urlsplit(value)
+            query = dict(parse_qsl(parts.query, keep_blank_values=True))
+            query["sslmode"] = ssl_mode
+            value = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
+        return value
     prefix = "sqlite:///"
     if not value.startswith(prefix):
         return value
@@ -42,18 +49,36 @@ def _database_url(value: str) -> str:
 
 def get_settings() -> Settings:
     return Settings(
-        database_url=_database_url(os.getenv("DATABASE_URL", "sqlite:///./twiggy_genie.db")),
+        database_url=_database_url(os.getenv("DATABASE_URL", "sqlite:///./twiggy_genie.db"), environment=environment),
+        environment=environment,
+        port=int(os.getenv("PORT", "8000")),
+        jwt_secret_key=configured_secret or None,
+        jwt_algorithm=os.getenv("JWT_ALGORITHM", "HS256"),
+        jwt_expiry_seconds=int(os.getenv("JWT_EXPIRY_SECONDS", "86400")),
         database_echo=_as_bool(os.getenv("DATABASE_ECHO")),
+        database_pool_size=int(os.getenv("DATABASE_POOL_SIZE", "5")),
+        database_max_overflow=int(os.getenv("DATABASE_MAX_OVERFLOW", "10")),
+        database_pool_timeout_seconds=float(os.getenv("DATABASE_POOL_TIMEOUT_SECONDS", "30")),
+        database_pool_recycle_seconds=int(os.getenv("DATABASE_POOL_RECYCLE_SECONDS", "1800")),
+        database_connect_timeout_seconds=float(os.getenv("DATABASE_CONNECT_TIMEOUT_SECONDS", "10")),
+        database_ssl_mode=os.getenv("DB_SSL_MODE") or None,
+        auto_init_db=_as_bool(os.getenv("AUTO_INIT_DB"), default=environment != "production"),
+        eval_endpoints_enabled=_as_bool(os.getenv("EVAL_ENDPOINTS_ENABLED"), default=environment != "production"),
+        order_simulator_enabled=_as_bool(
+            os.getenv("ORDER_SIMULATOR_ENABLED"), default=environment != "production"
+        ),
         simulator_poll_seconds=float(os.getenv("SIMULATOR_POLL_SECONDS", "5")),
         simulator_transition_seconds=float(os.getenv("SIMULATOR_TRANSITION_SECONDS", "30")),
         order_accepted_after_seconds=float(os.getenv("ORDER_ACCEPTED_AFTER_SECONDS", "15")),
         order_preparing_seconds=float(os.getenv("ORDER_PREPARING_SECONDS", "60")),
         order_out_for_delivery_seconds=float(os.getenv("ORDER_OUT_FOR_DELIVERY_SECONDS", "120")),
         cors_origins=tuple(
-            origin.strip()
+            origin.strip().rstrip("/")
             for origin in os.getenv(
-                "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+                "CORS_ALLOWED_ORIGINS", os.getenv(
+                    "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+                )
             ).split(",")
-            if origin.strip()
+            if origin.strip() and origin.strip() != "*"
         ),
     )

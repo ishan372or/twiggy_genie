@@ -17,9 +17,18 @@ class Base(DeclarativeBase):
     pass
 
 
-engine_kwargs: dict = {"echo": settings.database_echo, "pool_pre_ping": True}
+engine_kwargs: dict = {
+    "echo": settings.database_echo,
+    "pool_pre_ping": True,
+    "pool_timeout": settings.database_pool_timeout_seconds,
+    "pool_recycle": settings.database_pool_recycle_seconds,
+}
 if settings.database_url.startswith("sqlite"):
     engine_kwargs["connect_args"] = {"check_same_thread": False}
+else:
+    engine_kwargs["pool_size"] = settings.database_pool_size
+    engine_kwargs["max_overflow"] = settings.database_max_overflow
+    engine_kwargs["connect_args"] = {"connect_timeout": settings.database_connect_timeout_seconds}
 engine = create_engine(settings.database_url, **engine_kwargs)
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)
 
@@ -47,9 +56,9 @@ def init_db() -> None:
 def _ensure_incremental_columns() -> None:
     """Apply only additive changes for installations without Alembic.
 
-    ``create_all`` intentionally does not alter existing tables. The project
-    has no Alembic environment, so this small idempotent check keeps existing
-    data intact while adding the delivery timestamp required by new orders.
+    ``create_all`` intentionally does not alter existing tables. Prefer
+    running ``alembic upgrade head`` for production and PostgreSQL deployments;
+    this small idempotent check keeps local SQLite development databases working.
     """
     if "orders" not in inspect(engine).get_table_names():
         return

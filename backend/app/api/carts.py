@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-
 from ..models.cart import Cart
 from ..models.user import User
 from ..schemas.cart import AddToCartRequest, CartItemResponse, CartResponse, CartUpdateRequest
@@ -8,9 +7,7 @@ from ..services.cart_service import add_item, get_or_create_cart, remove_item, u
 from ..services.errors import ServiceError
 from .deps import get_current_user, get_db
 from .utils import http_error
-
 router = APIRouter(prefix="/api/cart", tags=["cart"])
-
 
 def _response(cart: Cart) -> CartResponse:
     restaurant_id = cart.items[0].dish.restaurant_id if cart.items else None

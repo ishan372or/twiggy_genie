@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import Any
+from urllib.parse import quote
 from fastmcp import Context, FastMCP
 from ..backend_client import get_backend_client
 
@@ -47,10 +48,13 @@ def register_restaurant_tools(mcp: FastMCP) -> None:
     @mcp.tool()
     async def get_menu(ctx: Context, restaurant_id: str, available_only: bool = True) -> Any:
         """Get a restaurant's menu from the backend."""
+        if not restaurant_id.strip():
+            raise ValueError("restaurant_id is required")
+        encoded_id = quote(restaurant_id.strip(), safe="")
         client = await get_backend_client(ctx)
         try:
             response = await client.get(
-                f"/api/restaurants/{restaurant_id}/menu",
+                f"/api/restaurants/{encoded_id}/menu",
                 params={"available_only": available_only},
             )
             return response.json()

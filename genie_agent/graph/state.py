@@ -41,3 +41,6 @@ class GenieRuntimeContext(TypedDict, total=False):
     """Request-scoped values passed to nodes without checkpointing secrets."""
     model: Any
     tools: list[BaseTool]
+    max_history_messages: int
+    max_history_chars: int
+    max_tool_result_chars: int
