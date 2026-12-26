@@ -4,11 +4,10 @@ import base64
 import hashlib
 import hmac
 import json
-import os
 import secrets
 import time
 
-from ..config import get_settings
+from ..config import DEV_JWT_SECRET, get_settings
 from .errors import UnauthorizedError
 
 
@@ -38,8 +37,10 @@ def _secret() -> bytes:
     settings = get_settings()
     if not settings.jwt_secret_key:
         if settings.environment == "production":
-            raise RuntimeError("JWT_SECRET_KEY must be configured in production")
-        return b"twiggy-genie-development-secret"
+            raise RuntimeError(
+                "JWT_SECRET_KEY (or TWIGGY_TOKEN_SECRET / SECRET_KEY) must be configured in production"
+            )
+        return DEV_JWT_SECRET.encode()
     return settings.jwt_secret_key.encode()
 
 

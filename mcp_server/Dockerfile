@@ -1,5 +1,3 @@
-# Build context: repository root
-# docker build -f mcp_server/Dockerfile -t twiggy-genie-mcp .
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
