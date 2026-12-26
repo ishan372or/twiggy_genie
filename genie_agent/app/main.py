@@ -39,7 +39,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         logger.info("Shutting down Twiggy Genie Agent")
-        await close_pooled_mcp_clients()
+        closed = await close_pooled_mcp_clients()
+        if closed:
+            logger.info("Closed %d remaining MCP client session(s) on shutdown", closed)
 
 
 app = FastAPI(title="Twiggy Genie Agent", version="1.0.0", lifespan=lifespan)

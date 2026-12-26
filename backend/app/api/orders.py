@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-
 from ..models.user import User
 from ..schemas.order import (
     OrderConfirmationRequest,
@@ -15,14 +14,12 @@ from .utils import http_error
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
 
-
 @router.post("/preview", response_model=OrderPreviewResponse)
 def order_preview(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     try:
         return preview_order(db, current_user)
     except ServiceError as exc:
         raise http_error(exc) from exc
-
 
 @router.post("", response_model=OrderResponse, status_code=status.HTTP_201_CREATED)
 def place_order(
@@ -40,11 +37,9 @@ def place_order(
     except ServiceError as exc:
         raise http_error(exc) from exc
 
-
 @router.get("", response_model=list[OrderResponse])
 def order_history(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return list_orders(db, current_user)
-
 
 @router.get("/{order_id}", response_model=OrderResponse)
 def order_detail(order_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -52,7 +47,6 @@ def order_detail(order_id: str, current_user: User = Depends(get_current_user), 
         return get_order(db, current_user, order_id)
     except ServiceError as exc:
         raise http_error(exc) from exc
-
 
 @router.post("/{order_id}/cancel", response_model=OrderTrackingResponse)
 def cancel(order_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -63,7 +57,6 @@ def cancel(order_id: str, current_user: User = Depends(get_current_user), db: Se
             status=order.status,
             delivery_eta=order.delivery_eta,
             delivery_eta_minutes=order.delivery_eta_minutes,
-            estimated_delivery_at=order.estimated_delivery_at,
         )
     except ServiceError as exc:
         raise http_error(exc) from exc

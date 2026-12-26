@@ -1,5 +1,4 @@
 from __future__ import annotations
-
 import uuid
 from decimal import Decimal
 from datetime import datetime
@@ -17,10 +16,7 @@ if TYPE_CHECKING:
 
 class Order(Base):
     __tablename__ = "orders"
-    __table_args__ = (
-        CheckConstraint("total_amount >= 0", name="ck_order_total_amount"),
-    )
-
+    __table_args__ = (CheckConstraint("total_amount >= 0", name="ck_order_total_amount"),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     restaurant_id: Mapped[str] = mapped_column(
@@ -30,8 +26,7 @@ class Order(Base):
     total_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     delivery_eta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     delivery_eta_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    estimated_delivery_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    status: Mapped[str] = mapped_column(String(30), nullable=False, default="placed", index=True)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="confirmed", index=True)
     created_at: Mapped[object] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[object] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
