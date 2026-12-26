@@ -10,6 +10,12 @@ from .order import (
     OrderResponse,
     OrderTrackingResponse,
 )
+from .conversation import (
+    ConversationCreate,
+    ConversationMessageCreate,
+    ConversationMessageResponse,
+    ConversationResponse,
+)
 
 __all__ = [
     "EvalTokenRequest", "LoginRequest", "SignupRequest", "TokenResponse",
@@ -18,5 +24,6 @@ __all__ = [
     "DishCreate", "DishResponse", "DishUpdate", "MenuResponse",
     "AddToCartRequest", "CartItemResponse", "CartResponse", "CartUpdateRequest",
     "OrderConfirmationRequest", "OrderItemSchema", "OrderPreviewResponse",
-    "OrderResponse", "OrderTrackingResponse",
+    "OrderResponse", "OrderTrackingResponse", "ConversationCreate",
+    "ConversationMessageCreate", "ConversationMessageResponse", "ConversationResponse",
 ]

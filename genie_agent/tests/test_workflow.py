@@ -39,6 +39,14 @@ class FakeTool:
         return self.result
 
 
+class FailingModel(FakeModel):
+    def bind_tools(self, tools):
+        return self
+
+    async def ainvoke(self, messages):
+        raise RuntimeError("504 DEADLINE_EXCEEDED")
+
+
 def invoke(graph, model, tools, thread_id="test-thread", input_value=None):
     return run(
         graph.ainvoke(
@@ -55,6 +63,12 @@ def test_agent_response_without_tools_ends_with_response():
     result = invoke(build_workflow(), model, [])
     assert result["final_response"] == "Here is the answer."
     assert model.bound_tools == []
+
+
+def test_model_timeout_returns_a_user_facing_response():
+    result = invoke(build_workflow(), FailingModel([]), [])
+    assert result["model_error"] is True
+    assert "too long" in result["final_response"]
 
 
 def test_one_and_multiple_tool_calls_are_dynamic_and_recorded():
@@ -92,6 +106,25 @@ def test_tool_errors_become_model_visible_results():
     assert result["tool_calls"][0]["success"] is False
     assert "backend unavailable" in result["tool_calls"][0]["result"]["error"]
     assert result["final_response"] == "I could not access the cart."
+
+
+def test_gemini_ai_message_metadata_survives_tool_roundtrip():
+    cart = FakeTool("default_api:view_cart", {"items": []})
+    original = AIMessage(
+        content="",
+        tool_calls=[{"name": "default_api:view_cart", "args": {}, "id": "gemini-call-1"}],
+        additional_kwargs={
+            "__gemini_function_call_thought_signatures__": {
+                "gemini-call-1": "opaque-signature"
+            }
+        },
+    )
+    model = FakeModel([original, AIMessage(content="Your cart is empty.")])
+    result = invoke(build_workflow(), model, [cart])
+    preserved = next(message for message in result["messages"] if isinstance(message, AIMessage))
+    assert preserved.tool_calls[0]["id"] == "gemini-call-1"
+    assert preserved.additional_kwargs == original.additional_kwargs
+    assert cart.calls == [{}]
 
 
 def test_clarification_is_one_focused_question():

@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from .cart import Cart
     from .confirmation import Confirmation
     from .order import Order
+    from .conversation import Conversation
 
 
 class User(Base):
@@ -31,5 +32,8 @@ class User(Base):
     carts: Mapped[list["Cart"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     orders: Mapped[list["Order"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     confirmations: Mapped[list["Confirmation"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    conversations: Mapped[list["Conversation"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )

@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class OrderStatus(str, Enum):
     pending = "pending"
+    placed = "placed"
+    accepted = "accepted"
     confirmed = "confirmed"
     preparing = "preparing"
     out_for_delivery = "out_for_delivery"
@@ -32,6 +34,7 @@ class OrderResponse(BaseModel):
     total_amount: Decimal
     delivery_eta: datetime | None
     delivery_eta_minutes: int | None
+    estimated_delivery_at: datetime | None
     status: OrderStatus
     created_at: datetime
     updated_at: datetime
@@ -58,3 +61,4 @@ class OrderTrackingResponse(BaseModel):
     status: OrderStatus
     delivery_eta: datetime | None
     delivery_eta_minutes: int | None
+    estimated_delivery_at: datetime | None

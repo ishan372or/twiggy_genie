@@ -9,6 +9,7 @@ class ChatRequest(BaseModel):
     message: str | None = Field(default=None, min_length=1, max_length=10_000)
     conversation_id: str | None = Field(default=None, min_length=1, max_length=200)
     confirmation_response: str | bool | dict[str, Any] | None = None
+    request_id: str | None = Field(default=None, min_length=1, max_length=100)
 
 
 class ChatResponse(BaseModel):

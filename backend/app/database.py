@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -41,3 +41,20 @@ def init_db() -> None:
 
     del models
     Base.metadata.create_all(bind=engine)
+    _ensure_incremental_columns()
+
+
+def _ensure_incremental_columns() -> None:
+    """Apply only additive changes for installations without Alembic.
+
+    ``create_all`` intentionally does not alter existing tables. The project
+    has no Alembic environment, so this small idempotent check keeps existing
+    data intact while adding the delivery timestamp required by new orders.
+    """
+    if "orders" not in inspect(engine).get_table_names():
+        return
+    columns = {column["name"] for column in inspect(engine).get_columns("orders")}
+    if "estimated_delivery_at" not in columns:
+        column_type = "DATETIME" if engine.dialect.name == "sqlite" else "TIMESTAMP WITH TIME ZONE"
+        with engine.begin() as connection:
+            connection.execute(text(f"ALTER TABLE orders ADD COLUMN estimated_delivery_at {column_type}"))

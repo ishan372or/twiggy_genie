@@ -8,6 +8,7 @@ import os
 import secrets
 import time
 
+from ..config import PROJECT_ROOT  # noqa: F401 - loads the root .env before secrets are read
 from .errors import UnauthorizedError
 
 
@@ -34,7 +35,8 @@ def verify_password(password: str, encoded: str) -> bool:
 
 
 def _secret() -> bytes:
-    return os.getenv("TWIGGY_TOKEN_SECRET", os.getenv("SECRET_KEY", "twiggy-genie-development-secret")).encode()
+    configured = os.getenv("TWIGGY_TOKEN_SECRET") or os.getenv("SECRET_KEY")
+    return (configured or "twiggy-genie-development-secret").encode()
 
 
 def _b64(value: bytes) -> str:

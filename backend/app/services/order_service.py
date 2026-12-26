@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from datetime import datetime, timezone
+import math
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,6 +13,7 @@ from .cart_service import get_or_create_cart, validate_cart
 from .confirmation_service import create_confirmation
 from ..guardrails.order_validation import validate_order_request
 from .errors import NotFoundError, ServiceError
+from ..config import get_settings
 from .eta_service import estimate_delivery_minutes, eta_at
 
 
@@ -61,14 +64,23 @@ def create_order(
         explicit_confirmation=explicit_confirmation,
     )
     eta_minutes = estimate_delivery_minutes(restaurant, [item.dish for item in cart.items])
+    settings = get_settings()
+    now = datetime.now(timezone.utc)
+    lifecycle_seconds = (
+        settings.order_accepted_after_seconds
+        + settings.order_preparing_seconds
+        + settings.order_out_for_delivery_seconds
+    )
+    estimated_delivery_at = eta_at(max(1, math.ceil(lifecycle_seconds / 60)), now=now)
     order = Order(
         user_id=user.id,
         restaurant_id=restaurant.id,
         order_items=_order_items(cart),
         total_amount=cart.total,
-        delivery_eta=eta_at(eta_minutes),
-        delivery_eta_minutes=eta_minutes,
-        status="confirmed",
+        delivery_eta=estimated_delivery_at,
+        delivery_eta_minutes=max(1, math.ceil(lifecycle_seconds / 60)),
+        estimated_delivery_at=estimated_delivery_at,
+        status="placed",
     )
     db.add(order)
     for item in list(cart.items):
@@ -96,7 +108,7 @@ def get_order(db: Session, user: User, order_id: str) -> Order:
 
 def cancel_order(db: Session, user: User, order_id: str) -> Order:
     order = get_order(db, user, order_id)
-    if order.status not in {"pending", "confirmed", "preparing"}:
+    if order.status not in {"pending", "placed", "accepted", "confirmed", "preparing"}:
         raise ServiceError("Order can no longer be cancelled", 409)
     order.status = "cancelled"
     db.commit()

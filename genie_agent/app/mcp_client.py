@@ -3,6 +3,10 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
+import logging
+import asyncio
+import hashlib
+from time import perf_counter
 
 from langchain_core.tools import BaseTool
 from langchain_mcp_adapters.client import MultiServerMCPClient
@@ -11,6 +15,7 @@ from langchain_mcp_adapters.tools import load_mcp_tools
 from .config import Settings, get_settings
 
 SERVER_NAME = "twiggy_genie"
+logger = logging.getLogger("twiggy.agent.mcp")
 
 
 class MCPClientError(RuntimeError):
@@ -92,6 +97,7 @@ class MCPClient:
             return self._tools
         session_context: Any | None = None
         session_entered = False
+        started = perf_counter()
         try:
             self._client = MultiServerMCPClient(
                 {SERVER_NAME: _connection_config(self._user_token, self._settings)},
@@ -107,6 +113,7 @@ class MCPClient:
             _raise_mcp_error(exc, self._settings.mcp_server_url)
         self._session_context = session_context
         self._tools = MCPToolSet(tools, session_context)
+        logger.info("MCP tool discovery completed in %.3fs (%d tools)", perf_counter() - started, len(tools))
         return self._tools
 
     async def aclose(self) -> None:
@@ -121,6 +128,56 @@ class MCPClient:
 
     async def __aexit__(self, exc_type, exc_value, traceback) -> None:
         await self.aclose()
+
+
+class MCPClientPool:
+    """Process-local pool keyed by a one-way token fingerprint.
+
+    A client owns its bearer token and tools; the pool never uses one mutable
+    global token. Entries are only reused for the same token fingerprint and
+    are closed explicitly during agent shutdown.
+    """
+
+    def __init__(self):
+        self._entries: dict[str, tuple[MCPClient, float]] = {}
+        self._lock = asyncio.Lock()
+        self._key_locks: dict[str, asyncio.Lock] = {}
+
+    async def get_tools(self, user_token: str, settings: Settings | None = None) -> MCPToolSet:
+        token = _require_token(user_token)
+        settings = settings or get_settings()
+        key = hashlib.sha256(f"{settings.mcp_server_url}:{token}".encode()).hexdigest()
+        async with self._lock:
+            key_lock = self._key_locks.setdefault(key, asyncio.Lock())
+        async with key_lock:
+            entry = self._entries.get(key)
+            if entry is None:
+                client = MCPClient(token, settings=settings)
+                tools = await client.get_tools()
+            else:
+                client = entry[0]
+                tools = await client.get_tools()
+            self._entries[key] = (client, perf_counter())
+            return tools
+
+    async def aclose(self) -> None:
+        async with self._lock:
+            entries = list(self._entries.values())
+            self._entries.clear()
+            self._key_locks.clear()
+        for client, _ in entries:
+            await client.aclose()
+
+
+_mcp_pool = MCPClientPool()
+
+
+async def get_pooled_mcp_tools(user_token: str, settings: Settings | None = None) -> MCPToolSet:
+    return await _mcp_pool.get_tools(user_token, settings=settings)
+
+
+async def close_pooled_mcp_clients() -> None:
+    await _mcp_pool.aclose()
 
 
 async def get_mcp_tools(user_token: str, settings: Settings | None = None) -> MCPToolSet:
@@ -142,8 +199,11 @@ async def get_mcp_tools(user_token: str, settings: Settings | None = None) -> MC
 
 @asynccontextmanager
 async def mcp_tools(user_token: str, settings: Settings | None = None) -> AsyncIterator[MCPToolSet]:
+    started = perf_counter()
     client = MCPClient(user_token, settings=settings)
     try:
-        yield await client.get_tools()
+        tools = await client.get_tools()
+        logger.debug("MCP session ready in %.3fs", perf_counter() - started)
+        yield tools
     finally:
         await client.aclose()

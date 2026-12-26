@@ -63,6 +63,7 @@ def cancel(order_id: str, current_user: User = Depends(get_current_user), db: Se
             status=order.status,
             delivery_eta=order.delivery_eta,
             delivery_eta_minutes=order.delivery_eta_minutes,
+            estimated_delivery_at=order.estimated_delivery_at,
         )
     except ServiceError as exc:
         raise http_error(exc) from exc

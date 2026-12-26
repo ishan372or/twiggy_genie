@@ -5,6 +5,7 @@ import logging
 import threading
 import time
 from datetime import datetime, timedelta, timezone
+from sqlalchemy import update
 
 try:
     from app.config import get_settings
@@ -18,7 +19,7 @@ except ModuleNotFoundError:  # pragma: no cover - supports `python -m backend.or
 logger = logging.getLogger("twiggy.simulator")
 
 TRANSITIONS = {
-    "pending": "confirmed",
+    "pending": "placed",
     "placed": "accepted",
     "accepted": "preparing",
     "confirmed": "preparing",
@@ -31,11 +32,14 @@ def transition_delays() -> dict[str, float]:
     settings = get_settings()
     return {
         "pending": settings.simulator_transition_seconds,
-        "placed": settings.simulator_transition_seconds,
-        "accepted": settings.simulator_transition_seconds,
+        "placed": settings.order_accepted_after_seconds,
+        # Accepted is an explicit persisted state; it advances on the next
+        # polling cycle, while the preparing and delivery stages own the
+        # meaningful elapsed durations.
+        "accepted": 0.0,
         "confirmed": settings.simulator_transition_seconds,
-        "preparing": settings.simulator_transition_seconds,
-        "out_for_delivery": settings.simulator_transition_seconds,
+        "preparing": settings.order_preparing_seconds,
+        "out_for_delivery": settings.order_out_for_delivery_seconds,
     }
 
 
@@ -49,6 +53,9 @@ def advance_order(order: Order, *, now: datetime | None = None, delays: dict[str
     if status in {"cancelled", "delivered"} or status not in TRANSITIONS:
         return False
     current_time = _utc(now)
+    if status == "out_for_delivery" and order.estimated_delivery_at:
+        if current_time < _utc(order.estimated_delivery_at):
+            return False
     last_change = _utc(order.updated_at or order.created_at)
     delay = (delays or transition_delays()).get(status, 0)
     if current_time < last_change + timedelta(seconds=delay):
@@ -64,9 +71,19 @@ def run_once(db=None, *, now: datetime | None = None, delays: dict[str, float] |
     try:
         orders = list(db.query(Order).filter(Order.status.notin_(["cancelled", "delivered"])).all())
         for order in orders:
+            old_status = order.status
             if advance_order(order, now=now, delays=delays):
+                new_status = order.status
+                order.status = old_status
+                result = db.execute(
+                    update(Order)
+                    .where(Order.id == order.id, Order.status == old_status)
+                    .values(status=new_status, updated_at=_utc(now))
+                )
+                if not result.rowcount:
+                    continue
                 changed += 1
-                logger.info("Order %s transitioned to %s", order.id, order.status)
+                logger.info("Order %s transitioned from %s to %s", order.id, old_status, new_status)
         if changed:
             db.commit()
         return changed

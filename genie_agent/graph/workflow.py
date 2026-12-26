@@ -28,7 +28,7 @@ def build_workflow(checkpointer: Any | None = None):
     graph.add_conditional_edges(
         "tools",
         route_after_tools,
-        {"confirmation": "confirmation", "agent": "agent"},
+        {"confirmation": "confirmation", "agent": "agent", "response": "response"},
     )
     graph.add_conditional_edges(
         "confirmation",

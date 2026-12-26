@@ -39,7 +39,8 @@ MCP_HOST=0.0.0.0
 MCP_PORT=8001
 ```
 
-The backend must be running and initialized before calling the tools.
+The backend must be running and initialized before calling the tools. The
+repository root `.env` is the single configuration source for these values.
 
 ## Local installation and run
 
@@ -47,7 +48,6 @@ From the repository root:
 
 ```powershell
 venv\Scripts\python.exe -m pip install -r mcp_server\requirements.txt
-$env:BACKEND_URL = "http://localhost:8000"
 venv\Scripts\fastmcp.exe run mcp_server\app\server.py `
   --transport streamable-http `
   --host 0.0.0.0 `

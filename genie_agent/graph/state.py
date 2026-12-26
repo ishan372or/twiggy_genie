@@ -33,6 +33,9 @@ class GenieState(MessagesState):
     clarification_question: str | None
     pending_confirmation: PendingConfirmation | None
     final_response: str
+    tool_round: int
+    max_tool_rounds: int
+    model_error: bool
 
 class GenieRuntimeContext(TypedDict, total=False):
     """Request-scoped values passed to nodes without checkpointing secrets."""
