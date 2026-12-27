@@ -11,6 +11,10 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env", override=False)
 
+DEFAULT_LOCAL_SQLITE_PATH = (PROJECT_ROOT / "twiggy_local.db").resolve()
+DEFAULT_LOCAL_DATABASE_URL = f"sqlite:///{DEFAULT_LOCAL_SQLITE_PATH.as_posix()}"
+DISALLOWED_LEGACY_SQLITE_NAMES = frozenset({"twiggy_genie.db"})
+
 DEV_JWT_SECRET = "twiggy-genie-development-secret"
 MIN_PRODUCTION_JWT_SECRET_LENGTH = 32
 _INSECURE_JWT_SECRETS = frozenset(
@@ -97,9 +101,13 @@ def _database_url(value: str, environment: str = "development") -> str:
     if not database_path or database_path == ":memory:":
         return value
     path = Path(database_path)
-    if path.is_absolute():
-        return value
-    return f"sqlite:///{(PROJECT_ROOT / path).resolve().as_posix()}"
+    resolved = path.resolve() if path.is_absolute() else (PROJECT_ROOT / path).resolve()
+    if resolved.name.lower() in DISALLOWED_LEGACY_SQLITE_NAMES:
+        raise RuntimeError(
+            f"Legacy SQLite database filename '{resolved.name}' is disallowed. "
+            f"Use '{DEFAULT_LOCAL_SQLITE_PATH.as_posix()}' (DATABASE_URL=sqlite:///./twiggy_local.db)."
+        )
+    return f"sqlite:///{resolved.as_posix()}"
 
 
 def get_settings() -> Settings:
@@ -117,7 +125,7 @@ def get_settings() -> Settings:
 
     return Settings(
         database_url=_database_url(
-            os.getenv("DATABASE_URL", "sqlite:///./twiggy_genie.db"),
+            os.getenv("DATABASE_URL", DEFAULT_LOCAL_DATABASE_URL),
             environment=environment,
         ),
         environment=environment,

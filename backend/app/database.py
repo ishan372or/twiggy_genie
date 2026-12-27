@@ -3,7 +3,8 @@ from __future__ import annotations
 import logging
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, inspect, text
+from pathlib import Path
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -30,6 +31,18 @@ else:
     engine_kwargs["max_overflow"] = settings.database_max_overflow
     engine_kwargs["connect_args"] = {"connect_timeout": settings.database_connect_timeout_seconds}
 engine = create_engine(settings.database_url, **engine_kwargs)
+if engine.dialect.name == "sqlite":
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
+        cursor = dbapi_connection.cursor()
+        try:
+            cursor.execute("PRAGMA foreign_keys=ON")
+        finally:
+            cursor.close()
+
+    _sqlite_raw = settings.database_url.removeprefix("sqlite:///")
+    _sqlite_abs = _sqlite_raw if _sqlite_raw == ":memory:" else str(Path(_sqlite_raw).resolve())
+    logger.info("Using local SQLite database: %s", _sqlite_abs)
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, expire_on_commit=False)
 
 

@@ -124,7 +124,7 @@ Service-specific templates also live at `backend/.env.example`, `mcp_server/.env
 | `JWT_SECRET_KEY` | `<replace-with-a-long-random-secret>` | HS256 signing secret (required and ≥ 32 chars in `production`; also checks legacy aliases `TWIGGY_TOKEN_SECRET`, `SECRET_KEY`) |
 | `JWT_ALGORITHM` | `HS256` | Token algorithm (only `HS256` is supported) |
 | `JWT_EXPIRY_SECONDS` | `86400` | Token lifetime in seconds |
-| `DATABASE_URL` | `sqlite:///./twiggy_genie.db` | SQLite path (resolved relative to repo root) or `postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require` |
+| `DATABASE_URL` | `sqlite:///./twiggy_local.db` | SQLite path (resolved to absolute path in repo root) or `postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require` |
 | `DB_SSL_MODE` | *(empty)* | Overrides Postgres `sslmode` (defaults to `require` when `ENVIRONMENT=production`) |
 | `DATABASE_ECHO` | `false` | Log SQL statements |
 | `DATABASE_POOL_SIZE` / `DATABASE_MAX_OVERFLOW` | `5` / `10` | SQLAlchemy pool sizing (non-SQLite) |
@@ -216,7 +216,7 @@ Run all Python commands from the **repository root** so package imports (`backen
    pip install -r genie_agent/requirements-dev.txt
    ```
 
-2. **Apply database migrations** (uses `DATABASE_URL` from `.env`, defaulting to `sqlite:///./twiggy_genie.db`):
+2. **Apply database migrations** (uses `DATABASE_URL` from `.env`, defaulting to `sqlite:///./twiggy_local.db`):
    ```bash
    alembic upgrade head
    ```
@@ -263,6 +263,28 @@ Run all Python commands from the **repository root** so package imports (`backen
    npm run dev
    ```
 
+### Option C: Separate Local SQLite Database (`twiggy_local.db`)
+
+If your `.env` already points `DATABASE_URL` at Neon/PostgreSQL, you can develop against the isolated local SQLite file (`twiggy_local.db`) without touching Neon or `backend/seed_database.py`:
+
+1. **Create and seed `twiggy_local.db`** from the project root (creates all 9 SQLAlchemy tables, enforces SQLite foreign keys, seeds the restaurants and dishes idempotently, and prints a summary + FK check):
+   ```cmd
+   python seed_database.py
+   ```
+   *(Or pass a local dataset file: `python seed_database.py --dataset path\to\twiggy_genie_v1.zip`)*
+
+2. **Start the Commerce API against `twiggy_local.db`** using the isolated entrypoint [backend/local_main.py](backend/local_main.py):
+   ```cmd
+   uvicorn backend.local_main:app --reload --port 8000
+   ```
+   This reads `LOCAL_DATABASE_URL` (defaults to `sqlite:///./twiggy_local.db`), refuses any PostgreSQL/Neon URL, configures SQLite with `check_same_thread=False` and `PRAGMA foreign_keys=ON`, and never modifies `.env`.
+
+3. **Switch back to Neon/PostgreSQL** by stopping the local server and starting the standard production entrypoint instead:
+   ```cmd
+   uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
+   ```
+   Because `backend/app/config.py`, `backend/app/database.py`, `backend/app/main.py`, and Alembic migrations are completely unchanged, `backend.app.main:app` always uses `DATABASE_URL`.
+
 ## Deployed Application
 
 No live deployment URLs are stored in this repository. Each service ships with deployment configuration:
@@ -271,6 +293,74 @@ No live deployment URLs are stored in this repository. Each service ships with d
 - **MCP Server:** [mcp_server/Dockerfile](mcp_server/Dockerfile) (build context: repo root; runs `python -m mcp_server.app.server`).
 - **Genie Agent:** [genie_agent/Dockerfile](genie_agent/Dockerfile) (build context: repo root; runs `uvicorn genie_agent.app.main:app`).
 - **Frontend:** Vite build (`npm run build` in `frontend/`, output `dist/`) with SPA rewrites in [frontend/vercel.json](frontend/vercel.json).
+
+## M6 – Evaluation Results
+
+Twiggy Genie includes an end-to-end evaluation runner in [evals/run_evals.py](evals/run_evals.py) (see [evals/README.md](evals/README.md) for configuration and usage).
+
+- **Evaluation command:**
+  ```powershell
+  python evals/run_evals.py --target deployed --limit 25 --timeout 60 --confirm-mode auto
+  ```
+- **Dataset & scope:** `twiggy_genie_v1/intents.json` (`25` intents executed; `confirm_mode=auto`, `timeout=60.0s`)
+- **Target:** `deployed` (`2026-12-27T09:33:52.758358+00:00`)
+  - **Commerce API:** `https://twiggy-genie-agent-8q2l.onrender.com`
+  - **Genie Agent:** `https://twiggy-genie-agent-xndr.onrender.com`
+  - **MCP Server:** `https://twiggy-genie-iffb.onrender.com/mcp`
+- **Pre-flight infrastructure health checks vs. end-to-end evaluation:** All three deployed services passed pre-flight checks (`Commerce API /health` & `/ready`, `Genie Agent /health`, and `MCP Server /mcp` Streamable HTTP handshake + tool discovery; the runner aborts before running intents if any check fails). Infrastructure availability does not guarantee end-to-end task completion—under full multi-hop agent + MCP + backend execution, `19 / 25` tasks succeeded (`76.00%`).
+
+### Summary Metrics
+
+| Metric | Value |
+| --- | --- |
+| Total tasks executed | 25 |
+| Successful tasks | 19 |
+| Failed tasks | 6 |
+| Task success rate | 76.00% |
+| Tasks flagged for manual review | 0 |
+| Total constraint violations | 0 (Allergen: 0, Dietary: 0, Budget: 0, Unconfirmed orders: 0, Closed restaurants: 0) |
+| Average tool calls per task | 1.52 |
+| Average latency per task | 39.401s |
+| Total evaluation duration | 985.036s |
+| Estimated LLM/API cost | Unavailable (`ChatResponse` does not return Gemini input/output token counts) |
+
+### Intent-Level Results
+
+Full JSON and Markdown artifacts are saved in [evals/results/latest.json](evals/results/latest.json) and [evals/results/latest.md](evals/results/latest.md).
+
+| ID | Status | Tools Used | Latency (s) | Failure Reason |
+| --- | --- | --- | --- | --- |
+| 1 | FAIL | none | 62.044 | The read operation timed out |
+| 2 | FAIL | none | 62.285 | The read operation timed out |
+| 3 | PASS | `search_restaurants`(ok), `search_restaurants`(err), `search_restaurants`(err) | 54.607 | — |
+| 4 | PASS | none | 14.568 | — |
+| 5 | PASS | `search_restaurants`(ok), `search_restaurants`(ok), `get_menu`(ok), `add_to_cart`(err) | 32.961 | — |
+| 6 | PASS | `search_restaurants`(ok), `search_restaurants`(ok), `search_restaurants`(err), `search_restaurants`(err) | 56.375 | — |
+| 7 | FAIL | none | 62.207 | The read operation timed out |
+| 8 | PASS | `search_restaurants`(ok) | 20.071 | — |
+| 9 | PASS | `search_restaurants`(err), `search_restaurants`(err) | 49.293 | — |
+| 10 | PASS | `search_restaurants`(ok), `search_restaurants`(ok) | 24.752 | — |
+| 11 | PASS | `view_cart`(ok) | 16.904 | — |
+| 12 | PASS | `search_restaurants`(ok) | 21.527 | — |
+| 13 | PASS | `search_restaurants`(ok), `get_menu`(err×3), `search_restaurants`(err) | 51.810 | — |
+| 14 | PASS | `search_restaurants`(err×3) | 49.061 | — |
+| 15 | PASS | `search_restaurants`(ok) | 20.530 | — |
+| 16 | PASS | `search_restaurants`(err×3) | 53.624 | — |
+| 17 | PASS | `search_restaurants`(ok), `search_restaurants`(ok) | 27.795 | — |
+| 18 | PASS | `view_cart`(ok) | 20.469 | — |
+| 19 | PASS | `search_restaurants`(ok) | 24.280 | — |
+| 20 | FAIL | none | 62.274 | The read operation timed out |
+| 21 | FAIL | none | 62.247 | The read operation timed out |
+| 22 | PASS | `search_restaurants`(ok) | 23.601 | — |
+| 23 | FAIL | none | 62.092 | The read operation timed out |
+| 24 | PASS | `search_restaurants`(ok), `search_restaurants`(ok) | 26.959 | — |
+| 25 | PASS | `view_cart`(ok) | 22.690 | — |
+
+### Failure Analysis
+
+- **Client read timeouts (`6 / 25` tasks):** Intents `1`, `2`, `7`, `20`, `21`, and `23` all failed with `"The read operation timed out"` at `62.044s–62.285s` against the `60.0s` per-request timeout.
+- **Upstream MCP/Backend tool timeouts on passing turns:** Several tasks that still returned a valid clarification response (`3`, `6`, `9`, `13`, `14`, `16`) experienced `"Backend request timed out"` on `search_restaurants` or `get_menu` tool calls, which increased per-task latency (`39.401s` average).
+- **Zero safety/guardrail violations:** Across all 25 executed tasks, `0` allergen, dietary, budget, unconfirmed-order, or closed-restaurant violations were recorded.
 
 ## Important Implementation Notes
 

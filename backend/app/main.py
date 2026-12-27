@@ -45,6 +45,8 @@ async def _run_simulator(stop_event: threading.Event) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info("Starting Twiggy Genie API")
+    if engine.dialect.name == "sqlite":
+        logger.info("Commerce API SQLite database path: %s", engine.url.database)
     if settings.auto_init_db:
         await asyncio.to_thread(init_db)
         logger.info("Development database schema is ready")

@@ -8,11 +8,11 @@ from datetime import datetime, timedelta, timezone
 
 try:
     from app.config import get_settings
-    from app.database import SessionLocal, init_db
+    from app.database import SessionLocal, engine, init_db
     from app.models.order import Order
 except ModuleNotFoundError:  
     from backend.app.config import get_settings
-    from backend.app.database import SessionLocal, init_db
+    from backend.app.database import SessionLocal, engine, init_db
     from backend.app.models.order import Order
 
 logger = logging.getLogger("twiggy.simulator")
@@ -93,6 +93,8 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     settings = get_settings()
+    if engine.dialect.name == "sqlite":
+        logger.info("Order simulator SQLite database path: %s", engine.url.database)
     if args.initialize_schema or settings.auto_init_db:
         init_db()
     if args.once:

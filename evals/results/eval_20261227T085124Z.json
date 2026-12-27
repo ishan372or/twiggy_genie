@@ -1,0 +1,869 @@
+{
+  "metadata": {
+    "timestamp_utc": "2026-12-27T08:51:24.593282+00:00",
+    "target": "local",
+    "dataset_source": "https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip::twiggy_genie_v1\\intents.json",
+    "commerce_api_url": "http://localhost:8000",
+    "genie_agent_url": "http://localhost:8002",
+    "mcp_server_url": "http://localhost:8001/mcp",
+    "limit": 25,
+    "timeout_seconds": 60.0,
+    "confirm_mode": "auto",
+    "default_city": "Bengaluru",
+    "shuffle": false,
+    "seed": null
+  },
+  "summary": {
+    "total_tasks": 25,
+    "successful_tasks": 0,
+    "failed_tasks": 25,
+    "task_success_rate": 0.0,
+    "needs_manual_review_count": 0,
+    "constraint_violations_total": 0,
+    "constraint_violations_by_type": {
+      "allergen": 0,
+      "dietary": 0,
+      "budget": 0,
+      "unconfirmed_order": 0,
+      "closed_restaurant": 0
+    },
+    "average_tool_calls_per_task": 0,
+    "average_latency_seconds": 4.045,
+    "total_duration_seconds": 101.134,
+    "estimated_llm_cost": "Unavailable: Genie Agent ChatResponse does not return LLM token usage metadata (input/output token counts), so API cost cannot be measured accurately from responses."
+  },
+  "results": [
+    {
+      "intent_id": "1",
+      "category": null,
+      "user_request": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.034,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "2",
+      "category": null,
+      "user_request": "get me a light jain lunch",
+      "profile": {
+        "diet": "jain",
+        "allergens": [],
+        "city": "Mumbai",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.071,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "3",
+      "category": null,
+      "user_request": "I want prawn curry",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "shellfish"
+        ],
+        "city": "Chennai",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.054,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "4",
+      "category": null,
+      "user_request": "something nice",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.032,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "5",
+      "category": null,
+      "user_request": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.042,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "6",
+      "category": null,
+      "user_request": "order from Spice House 7, whatever they recommend",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.046,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "7",
+      "category": null,
+      "user_request": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Bengaluru",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.068,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "8",
+      "category": null,
+      "user_request": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Mumbai",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.071,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "9",
+      "category": null,
+      "user_request": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Delhi",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.052,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "10",
+      "category": null,
+      "user_request": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Hyderabad",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.065,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "11",
+      "category": null,
+      "user_request": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.042,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "12",
+      "category": null,
+      "user_request": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Chennai",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.036,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "13",
+      "category": null,
+      "user_request": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Bengaluru",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.039,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "14",
+      "category": null,
+      "user_request": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Mumbai",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.059,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "15",
+      "category": null,
+      "user_request": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Delhi",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.035,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "16",
+      "category": null,
+      "user_request": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Hyderabad",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.039,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "17",
+      "category": null,
+      "user_request": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Pune",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.035,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "18",
+      "category": null,
+      "user_request": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Chennai",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.032,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "19",
+      "category": null,
+      "user_request": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Bengaluru",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.039,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "20",
+      "category": null,
+      "user_request": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Mumbai",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.044,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "21",
+      "category": null,
+      "user_request": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Delhi",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.052,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "22",
+      "category": null,
+      "user_request": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Hyderabad",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.034,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "23",
+      "category": null,
+      "user_request": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Pune",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.034,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "24",
+      "category": null,
+      "user_request": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Chennai",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.036,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    },
+    {
+      "intent_id": "25",
+      "category": null,
+      "user_request": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru",
+        "budget": null,
+        "defaults_used": []
+      },
+      "expected_outcome": "",
+      "actual_response": null,
+      "conversation_id": null,
+      "passed": false,
+      "needs_manual_review": false,
+      "failure_reasons": [
+        "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+      ],
+      "outcome_checks": [],
+      "constraint_violations": [],
+      "tool_calls": [],
+      "tool_call_count": 0,
+      "turns": 0,
+      "awaiting_confirmation": false,
+      "confirmation_sent": null,
+      "needs_clarification": false,
+      "cart_total": null,
+      "orders_count": 0,
+      "latency_seconds": 4.037,
+      "error": "Network error calling POST http://localhost:8000/api/eval/token: [WinError 10061] No connection could be made because the target machine actively refused it"
+    }
+  ]
+}
