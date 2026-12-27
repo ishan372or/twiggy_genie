@@ -8,250 +8,309 @@ import tempfile
 import urllib.request
 import zipfile
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
+
+from sqlalchemy.dialects.postgresql import insert
 
 try:
-    from app.database import SessionLocal, init_db
-    from app.models.dish import Dish
+    from app.database import SessionLocal
     from app.models.restaurant import Restaurant
-except ModuleNotFoundError:  # pragma: no cover - supports `python -m backend.seed_database`
-    from backend.app.database import SessionLocal, init_db
-    from backend.app.models.dish import Dish
+    from app.models.dish import Dish
+except ModuleNotFoundError:
+    from backend.app.database import SessionLocal
     from backend.app.models.restaurant import Restaurant
+    from backend.app.models.dish import Dish
+
 
 logger = logging.getLogger("twiggy.seed")
-DATASET_URL = "https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip"
+
+DATASET_URL = (
+    "https://d2ufls9ug2ki79.cloudfront.net/"
+    "uploaded/1797832421911-twiggy_genie_v1.zip"
+)
+
+BATCH_SIZE = 500
 
 
-def _bool(value: Any, default: bool = False) -> bool:
+def boolean(value: Any, default=False) -> bool:
     if isinstance(value, bool):
         return value
     if value is None:
         return default
-    return str(value).strip().lower() in {"1", "true", "yes", "y", "on"}
+    return str(value).strip().lower() in {
+        "1", "true", "yes", "y", "on"
+    }
 
 
-def _number(value: Any, converter, default: Any = None) -> Any:
+def number(value: Any, converter, default=None):
     try:
         return converter(value)
     except (TypeError, ValueError):
         return default
 
 
-def _allergens(value: Any) -> list[str]:
+def allergens(value: Any) -> list[str]:
     if value is None or value == "":
         return []
+
     if isinstance(value, list):
-        return [str(item).strip() for item in value if str(item).strip()]
-    text = str(value).strip()
+        return [str(x).strip() for x in value if str(x).strip()]
+
+    value = str(value).strip()
+
     try:
-        parsed = json.loads(text)
+        parsed = json.loads(value)
         if isinstance(parsed, list):
-            return [str(item).strip() for item in parsed if str(item).strip()]
+            return [str(x).strip() for x in parsed if str(x).strip()]
     except json.JSONDecodeError:
         pass
-    return [item.strip() for item in text.split(";") if item.strip()]
+
+    return [x.strip() for x in value.split(";") if x.strip()]
 
 
-def _json_records(path: Path) -> list[dict[str, Any]]:
-    with path.open("r", encoding="utf-8") as handle:
-        data = json.load(handle)
-    return [record for record in data if isinstance(record, dict)]
+def read_records(root: Path, stem: str) -> list[dict]:
+    for path in root.rglob(f"{stem}.json"):
+        with path.open(encoding="utf-8") as f:
+            data = json.load(f)
+        return [x for x in data if isinstance(x, dict)]
+
+    for path in root.rglob(f"{stem}.csv"):
+        with path.open(encoding="utf-8", newline="") as f:
+            return list(csv.DictReader(f))
+
+    raise FileNotFoundError(f"Could not find {stem}.json or {stem}.csv")
 
 
-def _csv_records(path: Path) -> list[dict[str, Any]]:
-    with path.open("r", encoding="utf-8", newline="") as handle:
-        return list(csv.DictReader(handle))
-
-
-def _find_dataset_file(root: Path, name: str) -> Path:
-    matches = list(root.rglob(name))
-    if not matches:
-        raise FileNotFoundError(f"Dataset file not found: {name}")
-    return matches[0]
-
-
-def _dataset_root(dataset_path: Path) -> tuple[Path, tempfile.TemporaryDirectory[str] | None]:
-    if dataset_path.is_dir():
-        return dataset_path, None
-    if dataset_path.suffix.lower() != ".zip":
-        raise ValueError("Dataset path must be a ZIP file or extracted dataset directory")
-    temporary = tempfile.TemporaryDirectory(prefix="twiggy-seed-")
-    with zipfile.ZipFile(dataset_path) as archive:
-        archive.extractall(temporary.name)
-    return Path(temporary.name), temporary
-
-
-def _records(root: Path, stem: str) -> list[dict[str, Any]]:
-    json_path = root.rglob(f"{stem}.json")
-    for path in json_path:
-        return _json_records(path)
-    return _csv_records(_find_dataset_file(root, f"{stem}.csv"))
-
-
-def _download_dataset(url: str) -> Path:
-    temporary = tempfile.NamedTemporaryFile(prefix="twiggy-dataset-", suffix=".zip", delete=False)
+def download_dataset(url: str) -> Path:
+    temporary = tempfile.NamedTemporaryFile(
+        prefix="twiggy-dataset-",
+        suffix=".zip",
+        delete=False,
+    )
     path = Path(temporary.name)
+
     try:
-        logger.info("Downloading dataset from %s", url)
-        with urllib.request.urlopen(url, timeout=60) as response, temporary:
-            while chunk := response.read(65536):
+        logger.info("Downloading dataset...")
+        with urllib.request.urlopen(url, timeout=60) as response:
+            while True:
+                chunk = response.read(65536)
+                if not chunk:
+                    break
                 temporary.write(chunk)
+
+        temporary.close()
+        logger.info("Download complete: %.2f MB", path.stat().st_size / 1_000_000)
+        return path
+
     except Exception:
         temporary.close()
         path.unlink(missing_ok=True)
         raise
-    return path
 
 
-def _upsert_restaurant(db, raw: dict[str, Any]) -> str | None:
-    restaurant_id = str(raw.get("id", "")).strip()
-    name = str(raw.get("name", "")).strip()
-    city = str(raw.get("city", "")).strip()
-    if not restaurant_id or not name or not city:
-        return None
-    lat = _number(raw.get("lat"), float)
-    lng = _number(raw.get("lng"), float)
-    rating = _number(raw.get("rating"), float, 0.0)
-    price_band = _number(raw.get("price_band"), int, 2)
-    if lat is None or lng is None or not 0 <= rating <= 5 or not 1 <= price_band <= 4:
-        return None
-    restaurant = db.get(Restaurant, restaurant_id)
-    if restaurant is None:
-        restaurant = Restaurant(id=restaurant_id)
-        db.add(restaurant)
-    restaurant.name = name
-    restaurant.city = city
-    restaurant.cuisine = str(raw.get("cuisine", "")).strip()
-    restaurant.description = str(raw.get("description", ""))
-    restaurant.lat = lat
-    restaurant.lng = lng
-    restaurant.rating = rating
-    restaurant.open_hours = str(raw.get("open_hours", "")).strip()
-    restaurant.is_open = _bool(raw.get("is_open"))
-    restaurant.price_band = price_band
-    return restaurant_id
+def chunks(records: list[dict], size: int):
+    for start in range(0, len(records), size):
+        yield records[start:start + size]
 
 
-def _upsert_dish(db, raw: dict[str, Any], restaurant_ids: set[str]) -> bool:
-    dish_id = str(raw.get("id", "")).strip()
-    restaurant_id = str(raw.get("restaurant_id", "")).strip()
-    name = str(raw.get("name", "")).strip()
-    veg_type = str(raw.get("veg_type", "")).strip().lower()
-    price = _number(raw.get("price"), float)
-    if (
-        not dish_id
-        or not restaurant_id
-        or restaurant_id not in restaurant_ids
-        or not name
-        or veg_type not in {"veg", "egg", "nonveg"}
-        or price is None
-        or price < 0
-    ):
-        return False
-    spice_level = _number(raw.get("spice_level"), int, 1)
-    prep_minutes = _number(raw.get("prep_minutes"), int, 0)
-    rating = _number(raw.get("rating"), float, 0.0)
-    if not 0 <= spice_level <= 5 or prep_minutes < 0 or not 0 <= rating <= 5:
-        return False
-    dish = db.get(Dish, dish_id)
-    if dish is None:
-        dish = Dish(id=dish_id)
-        db.add(dish)
-    dish.restaurant_id = restaurant_id
-    dish.name = name
-    dish.veg_type = veg_type
-    dish.jain_friendly = _bool(raw.get("jain_friendly"))
-    dish.spice_level = spice_level
-    dish.allergens = _allergens(raw.get("allergens"))
-    dish.price = price
-    dish.prep_minutes = prep_minutes
-    dish.rating = rating
-    return True
+def prepare_restaurants(records: list[dict]):
+    result = {}
 
+    for raw in records:
+        rid = str(raw.get("id", "")).strip()
+        name = str(raw.get("name", "")).strip()
+        city = str(raw.get("city", "")).strip()
 
-def seed_database(dataset_path: str | Path, db=None) -> dict[str, int]:
-    owns_session = db is None
-    db = db or SessionLocal()
-    temporary: tempfile.TemporaryDirectory[str] | None = None
-    try:
-        root, temporary = _dataset_root(Path(dataset_path))
-        restaurant_records = _records(root, "restaurants")
-        dish_records = _records(root, "dishes")
-        restaurant_ids: set[str] = set()
-        restaurant_inserted = restaurant_updated = restaurant_skipped = 0
-        for raw in restaurant_records:
-            restaurant_id = str(raw.get("id", "")).strip()
-            existed = db.get(Restaurant, restaurant_id) if restaurant_id else None
-            result = _upsert_restaurant(db, raw)
-            if result is None:
-                restaurant_skipped += 1
-            else:
-                restaurant_ids.add(result)
-                if existed is None:
-                    restaurant_inserted += 1
-                else:
-                    restaurant_updated += 1
-        db.flush()
-        dish_inserted = dish_updated = dish_skipped = 0
-        seen_dishes: set[str] = set()
-        for raw in dish_records:
-            dish_id = str(raw.get("id", "")).strip()
-            if dish_id in seen_dishes:
-                dish_skipped += 1
-                continue
-            seen_dishes.add(dish_id)
-            existed = db.get(Dish, dish_id) if dish_id else None
-            if not _upsert_dish(db, raw, restaurant_ids):
-                dish_skipped += 1
-            elif existed is None:
-                dish_inserted += 1
-            else:
-                dish_updated += 1
-        db.commit()
-        result = {
-            "restaurants_inserted": restaurant_inserted,
-            "restaurants_updated": restaurant_updated,
-            "restaurants_skipped": restaurant_skipped,
-            "dishes_inserted": dish_inserted,
-            "dishes_updated": dish_updated,
-            "dishes_skipped": dish_skipped,
+        lat = number(raw.get("lat"), float)
+        lng = number(raw.get("lng"), float)
+        rating = number(raw.get("rating"), float, 0.0)
+        price_band = number(raw.get("price_band"), int, 2)
+
+        if (
+            not rid or not name or not city
+            or lat is None or lng is None
+            or not 0 <= rating <= 5
+            or not 1 <= price_band <= 4
+        ):
+            continue
+
+        result[rid] = {
+            "id": rid,
+            "name": name,
+            "city": city,
+            "cuisine": str(raw.get("cuisine", "")).strip(),
+            "description": str(raw.get("description", "")),
+            "lat": lat,
+            "lng": lng,
+            "rating": rating,
+            "open_hours": str(raw.get("open_hours", "")).strip(),
+            "is_open": boolean(raw.get("is_open")),
+            "price_band": price_band,
+            "base_prep_minutes": number(
+                raw.get("base_prep_minutes"), int, 0
+            ),
         }
-        logger.info("Seed complete: %s", result)
+
+    return list(result.values())
+
+
+def prepare_dishes(records: list[dict], restaurant_ids: set[str]):
+    result = {}
+
+    for raw in records:
+        did = str(raw.get("id", "")).strip()
+        rid = str(raw.get("restaurant_id", "")).strip()
+        name = str(raw.get("name", "")).strip()
+        veg_type = str(raw.get("veg_type", "")).strip().lower()
+
+        price = number(raw.get("price"), float)
+        spice = number(raw.get("spice_level"), int, 1)
+        prep = number(raw.get("prep_minutes"), int, 0)
+        rating = number(raw.get("rating"), float, 0.0)
+
+        if (
+            not did or not rid or rid not in restaurant_ids
+            or not name
+            or veg_type not in {"veg", "egg", "nonveg"}
+            or price is None or price < 0
+            or not 0 <= spice <= 5
+            or prep < 0
+            or not 0 <= rating <= 5
+        ):
+            continue
+
+        result[did] = {
+            "id": did,
+            "restaurant_id": rid,
+            "name": name,
+            "veg_type": veg_type,
+            "jain_friendly": boolean(raw.get("jain_friendly")),
+            "spice_level": spice,
+            "allergens": allergens(raw.get("allergens")),
+            "price": price,
+            "prep_minutes": prep,
+            "rating": rating,
+            "is_available": boolean(raw.get("is_available"), True),
+            "description": raw.get("description"),
+        }
+
+    return list(result.values())
+
+
+def bulk_upsert(db, model, records: list[dict]):
+    if not records:
+        return
+
+    table = model.__table__
+
+    for batch in chunks(records, BATCH_SIZE):
+        statement = insert(table).values(batch)
+
+        update_values = {
+            column.name: getattr(statement.excluded, column.name)
+            for column in table.columns
+            if column.name != "id"
+        }
+
+        statement = statement.on_conflict_do_update(
+            index_elements=["id"],
+            set_=update_values,
+        )
+
+        db.execute(statement)
+
+
+def seed_database(dataset_path: Path):
+    temporary = None
+    db = SessionLocal()
+
+    try:
+        if dataset_path.is_dir():
+            root = dataset_path
+        else:
+            temporary = tempfile.TemporaryDirectory(
+                prefix="twiggy-seed-"
+            )
+            with zipfile.ZipFile(dataset_path) as archive:
+                archive.extractall(temporary.name)
+            root = Path(temporary.name)
+
+        logger.info("Reading restaurant and dish data...")
+
+        raw_restaurants = read_records(root, "restaurants")
+        raw_dishes = read_records(root, "dishes")
+
+        logger.info(
+            "Loaded %d restaurants and %d dishes",
+            len(raw_restaurants),
+            len(raw_dishes),
+        )
+
+        restaurants = prepare_restaurants(raw_restaurants)
+        restaurant_ids = {x["id"] for x in restaurants}
+
+        dishes = prepare_dishes(raw_dishes, restaurant_ids)
+
+        logger.info(
+            "Validated %d restaurants and %d dishes",
+            len(restaurants),
+            len(dishes),
+        )
+
+        logger.info("Inserting restaurants in batches...")
+        bulk_upsert(db, Restaurant, restaurants)
+
+        logger.info("Inserting dishes in batches...")
+        bulk_upsert(db, Dish, dishes)
+
+        logger.info("Committing database transaction...")
+        db.commit()
+
+        result = {
+            "restaurants": len(restaurants),
+            "dishes": len(dishes),
+            "restaurants_skipped": len(raw_restaurants) - len(restaurants),
+            "dishes_skipped": len(raw_dishes) - len(dishes),
+        }
+
+        logger.info("SEED SUCCESSFUL: %s", result)
         return result
+
     except Exception:
         db.rollback()
-        logger.exception("Seed failed")
+        logger.exception("SEED FAILED")
         raise
+
     finally:
-        if temporary is not None:
+        db.close()
+        if temporary:
             temporary.cleanup()
-        if owns_session:
-            db.close()
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Seed Twiggy Genie restaurants and dishes")
-    parser.add_argument("--dataset", type=Path, help="Path to twiggy_genie_v1.zip or extracted dataset directory")
-    parser.add_argument("--url", default=DATASET_URL, help="Dataset URL used when --dataset is omitted")
-    parser.add_argument(
-        "--initialize-schema",
-        action="store_true",
-        help="Use development-only SQLAlchemy schema creation before seeding; prefer Alembic in production",
-    )
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dataset", type=Path)
+    parser.add_argument("--url", default=DATASET_URL)
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    if args.initialize_schema:
-        init_db()
-    downloaded: Path | None = None
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s: %(message)s",
+    )
+
+    downloaded = None
+
     try:
         dataset = args.dataset
+
         if dataset is None:
-            downloaded = _download_dataset(args.url)
+            downloaded = download_dataset(args.url)
             dataset = downloaded
+
         seed_database(dataset)
+
     finally:
-        if downloaded is not None:
+        if downloaded:
             downloaded.unlink(missing_ok=True)
 
 
